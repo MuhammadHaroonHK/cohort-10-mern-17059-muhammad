@@ -1,8 +1,19 @@
 import type { ReactNode } from 'react';
 import { useEditorState, type Editor } from '@tiptap/react';
+import {
+  BoldIcon,
+  BulletListIcon,
+  CodeBlockIcon,
+  HeadingOneIcon,
+  ItalicIcon,
+  OrderedListIcon,
+  QuoteIcon,
+  UndoIcon,
+} from '../../../components/LandingIcons';
 
 interface EditorToolbarProps {
   editor: Editor;
+  variant?: 'default' | 'landing';
 }
 
 interface ToolbarButtonProps {
@@ -47,7 +58,31 @@ function ToolbarDivider() {
   return <span aria-hidden="true" className="mx-1 h-5 w-px bg-slate-200" />;
 }
 
-export function EditorToolbar({ editor }: EditorToolbarProps) {
+function LandingToolbarButton({
+  children,
+  disabled = false,
+  label,
+  onClick,
+  pressed,
+}: ToolbarButtonProps) {
+  const stateClassName = pressed === true ? ' is-active' : '';
+
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={onClick}
+      className={`landing-editor-toolbar__button${stateClassName}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function EditorToolbar({ editor, variant = 'default' }: EditorToolbarProps) {
   const state = useEditorState({
     editor,
     selector: ({ editor: current }) => ({
@@ -65,6 +100,85 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
       canRedo: current.can().redo(),
     }),
   });
+
+  if (variant === 'landing') {
+    return (
+      <div role="toolbar" aria-label="Formatting" className="landing-editor-toolbar">
+        <LandingToolbarButton
+          label="Bold"
+          pressed={state.bold}
+          onClick={() => {
+            editor.chain().focus().toggleBold().run();
+          }}
+        >
+          <BoldIcon />
+        </LandingToolbarButton>
+        <LandingToolbarButton
+          label="Italic"
+          pressed={state.italic}
+          onClick={() => {
+            editor.chain().focus().toggleItalic().run();
+          }}
+        >
+          <ItalicIcon />
+        </LandingToolbarButton>
+        <LandingToolbarButton
+          label="Heading 1"
+          pressed={state.heading1}
+          onClick={() => {
+            editor.chain().focus().toggleHeading({ level: 1 }).run();
+          }}
+        >
+          <HeadingOneIcon />
+        </LandingToolbarButton>
+        <LandingToolbarButton
+          label="Bullet list"
+          pressed={state.bulletList}
+          onClick={() => {
+            editor.chain().focus().toggleBulletList().run();
+          }}
+        >
+          <BulletListIcon />
+        </LandingToolbarButton>
+        <LandingToolbarButton
+          label="Quote"
+          pressed={state.blockquote}
+          onClick={() => {
+            editor.chain().focus().toggleBlockquote().run();
+          }}
+        >
+          <QuoteIcon />
+        </LandingToolbarButton>
+        <LandingToolbarButton
+          label="Numbered list"
+          pressed={state.orderedList}
+          onClick={() => {
+            editor.chain().focus().toggleOrderedList().run();
+          }}
+        >
+          <OrderedListIcon />
+        </LandingToolbarButton>
+        <LandingToolbarButton
+          label="Code block"
+          pressed={state.codeBlock}
+          onClick={() => {
+            editor.chain().focus().toggleCodeBlock().run();
+          }}
+        >
+          <CodeBlockIcon />
+        </LandingToolbarButton>
+        <LandingToolbarButton
+          label="Undo"
+          disabled={!state.canUndo}
+          onClick={() => {
+            editor.chain().focus().undo().run();
+          }}
+        >
+          <UndoIcon />
+        </LandingToolbarButton>
+      </div>
+    );
+  }
 
   return (
     <div
