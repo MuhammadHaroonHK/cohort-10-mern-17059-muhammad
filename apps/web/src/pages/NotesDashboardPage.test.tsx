@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -19,8 +20,8 @@ import {
 import type { TagDto } from '../features/tags/types';
 import { NotesDashboardPage } from './NotesDashboardPage';
 
-jest.mock('../components/AppHeader', () => ({
-  AppHeader: () => <header>Notes App</header>,
+jest.mock('../components/AppShell', () => ({
+  AppShell: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 
 jest.mock('../features/notes/api/notes-api', () => ({
@@ -148,6 +149,55 @@ describe('NotesDashboardPage', () => {
       { isArchived: false },
       expect.any(AbortSignal),
     );
+  });
+
+  it('opens a full-size note view with formatted content', async () => {
+    const user = userEvent.setup();
+    listNotesMock.mockResolvedValue({
+      notes: [
+        createNoteFixture({
+          content: {
+            type: 'doc',
+            content: [
+              {
+                type: 'heading',
+                attrs: { level: 1 },
+                content: [{ type: 'text', text: 'Database section' }],
+              },
+              {
+                type: 'bulletList',
+                content: [
+                  {
+                    type: 'listItem',
+                    content: [
+                      {
+                        type: 'paragraph',
+                        content: [{ type: 'text', text: 'Use an index' }],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        }),
+      ],
+    });
+
+    renderDashboard();
+    await screen.findByText('First note');
+
+    await user.click(screen.getByRole('button', { name: 'View note First note' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'First note' });
+    expect(dialog).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('heading', { level: 1, name: 'Database section' }),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText('Use an index')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Close note view' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('shows an empty state with a create action', async () => {

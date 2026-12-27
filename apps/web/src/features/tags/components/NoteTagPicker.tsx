@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Check, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { setNoteTags } from '../../notes/api/notes-api';
 import type { NoteDto } from '../../notes/types';
@@ -50,31 +51,26 @@ export function NoteTagPicker({ note, onTagsUpdated }: NoteTagPickerProps) {
   }
 
   return (
-    <section aria-labelledby="note-tags-heading">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="note-tags-heading" className="text-sm font-medium text-slate-800">
-          Tags
-        </h2>
-        <span role="status" aria-live="polite" className="text-xs text-slate-500">
-          {pendingTagId !== null ? 'Saving tags…' : 'Tag changes save immediately.'}
-        </span>
-      </div>
+    <section aria-labelledby="note-tags-heading" className="editor-tags">
+      <h2 id="note-tags-heading" className="editor-tags__heading">
+        Tags
+      </h2>
 
       {tags.state.status === 'loading' && (
-        <p role="status" className="mt-2 text-sm text-slate-600">
+        <p role="status" className="editor-tags__helper">
           Loading tags…
         </p>
       )}
 
       {tags.state.status === 'error' && (
-        <div className="mt-2 rounded-lg border border-rose-200 bg-rose-50 p-3">
-          <p role="alert" className="text-sm leading-6 text-rose-800">
+        <div className="app-alert app-alert--error editor-tags__error">
+          <p role="alert" className="app-alert__text">
             {tags.state.message}
           </p>
           <button
             type="button"
             onClick={tags.reload}
-            className="mt-2 rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
+            className="app-btn app-btn--secondary editor-tags__retry"
           >
             Retry
           </button>
@@ -82,7 +78,7 @@ export function NoteTagPicker({ note, onTagsUpdated }: NoteTagPickerProps) {
       )}
 
       {tags.state.status === 'ready' && tags.state.tags.length === 0 && (
-        <p className="mt-2 text-sm leading-6 text-slate-600">
+        <p className="editor-tags__note">
           No tags available yet. Create tags from the dashboard to organize this note.
         </p>
       )}
@@ -92,7 +88,7 @@ export function NoteTagPicker({ note, onTagsUpdated }: NoteTagPickerProps) {
           role="group"
           aria-label="Note tags"
           aria-busy={pendingTagId !== null}
-          className="mt-2 flex flex-wrap gap-2"
+          className="tag-picker"
         >
           {tags.state.tags.map((tag) => {
             const isSelected = selectedTagIds.includes(tag.id);
@@ -107,13 +103,14 @@ export function NoteTagPicker({ note, onTagsUpdated }: NoteTagPickerProps) {
                 onClick={() => {
                   void handleToggle(tag);
                 }}
-                className={`rounded-full border px-3 py-1.5 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40 disabled:cursor-not-allowed disabled:opacity-60 ${
-                  isSelected
-                    ? 'border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-100'
-                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                }`}
+                className="tag-picker__chip"
               >
-                {tag.name}
+                {isSelected ? (
+                  <Check aria-hidden="true" />
+                ) : (
+                  <Plus aria-hidden="true" />
+                )}
+                <span>{tag.name}</span>
               </button>
             );
           })}
@@ -121,8 +118,18 @@ export function NoteTagPicker({ note, onTagsUpdated }: NoteTagPickerProps) {
       )}
 
       {error !== null && (
-        <p role="alert" className="mt-2 text-sm leading-6 text-rose-700">
+        <p role="alert" className="app-field-error editor-tags__error">
           {error}
+        </p>
+      )}
+
+      {tags.state.status === 'ready' && (
+        <p
+          role="status"
+          aria-live="polite"
+          className="editor-tags__helper"
+        >
+          {pendingTagId !== null ? 'Saving tags…' : 'Tag changes save immediately.'}
         </p>
       )}
     </section>

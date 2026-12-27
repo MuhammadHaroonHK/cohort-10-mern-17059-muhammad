@@ -9,6 +9,7 @@ import { NotesDashboardPage } from '../pages/NotesDashboardPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { ProfilePage } from '../pages/ProfilePage';
 import { RegisterPage } from '../pages/RegisterPage';
+import { TagsPage } from '../pages/TagsPage';
 
 // Tiptap and ProseMirror are only needed in the editor, so load that route on demand.
 const NoteEditorPage = lazy(() =>
@@ -46,6 +47,10 @@ export const router = createBrowserRouter([
   {
     element: <RequireAuth />,
     children: [
+      {
+        path: '/tags',
+        element: <TagsPage />,
+      },
       {
         path: '/notes',
         element: <NotesDashboardPage />,

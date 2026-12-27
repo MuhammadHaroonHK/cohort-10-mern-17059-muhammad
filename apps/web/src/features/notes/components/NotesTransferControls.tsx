@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type ChangeEvent } from 'react';
+import { Download, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { ApiError } from '../../../lib/api';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
@@ -19,9 +20,6 @@ interface PendingImport {
 interface NotesTransferControlsProps {
   onImported: () => void;
 }
-
-const secondaryButtonClassName =
-  'inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40 disabled:cursor-not-allowed disabled:opacity-60';
 
 function getTransferErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiError && error.code === 'PAYLOAD_TOO_LARGE') {
@@ -152,9 +150,15 @@ export function NotesTransferControls({ onImported }: NotesTransferControlsProps
           void handleExport();
         }}
         disabled={exporting || importing}
-        className={secondaryButtonClassName}
+        aria-label="Export notes"
+        aria-busy={exporting}
+        title="Export notes"
+        className="app-btn app-btn--secondary transfer-btn"
       >
-        {exporting ? 'Exporting…' : 'Export notes'}
+        <Download aria-hidden="true" className="transfer-btn__icon" />
+        <span className="transfer-btn__label">
+          {exporting ? 'Exporting…' : 'Export'}
+        </span>
       </button>
 
       <input
@@ -174,17 +178,23 @@ export function NotesTransferControls({ onImported }: NotesTransferControlsProps
           importInputRef.current?.click();
         }}
         disabled={exporting || importing}
-        className={secondaryButtonClassName}
+        aria-label="Import notes"
+        aria-busy={importing}
+        title="Import notes"
+        className="app-btn app-btn--secondary transfer-btn"
       >
-        {importing ? 'Importing…' : 'Import notes'}
+        <Upload aria-hidden="true" className="transfer-btn__icon" />
+        <span className="transfer-btn__label">
+          {importing ? 'Importing…' : 'Import'}
+        </span>
       </button>
 
       {pendingImport !== null && (
         <ConfirmDialog
-          title="Import notes?"
-          description={`This will add ${pendingImport.document.notes.length} ${
+          title={`Import ${pendingImport.document.notes.length} ${
             pendingImport.document.notes.length === 1 ? 'note' : 'notes'
-          } from "${pendingImport.fileName}" to your account. Existing notes will not be changed.`}
+          }?`}
+          description={`From ${pendingImport.fileName}. Existing notes will not change.`}
           confirmLabel="Import notes"
           loadingLabel="Importing…"
           loading={importing}

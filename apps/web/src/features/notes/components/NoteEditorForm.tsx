@@ -1,7 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { EditorContent, useEditor, type Editor } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
+import type { Editor } from '@tiptap/react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { createNote, deleteNote, updateNote } from '../api/notes-api';
@@ -11,13 +10,17 @@ import { formatNoteTimestamp } from '../utils/note-format';
 import { EMPTY_NOTE_DOCUMENT } from '../utils/note-content';
 import { validateNoteTitle } from '../validation';
 import { NoteTagPicker } from '../../tags/components/NoteTagPicker';
-import { EditorToolbar } from './EditorToolbar';
+import { RichTextEditor } from './RichTextEditor';
 
 interface NoteEditorFormProps {
   note?: NoteDto;
 }
 
-function readEditorDocument(editor: Editor): TiptapDocument {
+function readEditorDocument(editor: Editor | null): TiptapDocument {
+  if (editor === null) {
+    throw new Error('The editor is not ready.');
+  }
+
   const json = editor.getJSON();
 
   if (json.type !== 'doc') {
@@ -30,6 +33,7 @@ function readEditorDocument(editor: Editor): TiptapDocument {
 export function NoteEditorForm({ note }: NoteEditorFormProps) {
   const isEditing = note !== undefined;
   const navigate = useNavigate();
+  const editorRef = useRef<Editor | null>(null);
   const [title, setTitle] = useState(note?.title ?? '');
   const [savedTitle, setSavedTitle] = useState(note?.title ?? '');
   const [titleError, setTitleError] = useState<string | undefined>(undefined);
@@ -41,22 +45,9 @@ export function NoteEditorForm({ note }: NoteEditorFormProps) {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const editor = useEditor({
-    extensions: [StarterKit],
-    content: note?.content ?? EMPTY_NOTE_DOCUMENT,
-    editorProps: {
-      attributes: {
-        'aria-label': 'Note content',
-        'aria-multiline': 'true',
-        class:
-          'tiptap min-h-[20rem] w-full px-5 py-4 text-base leading-7 text-slate-800 focus:outline-none',
-        role: 'textbox',
-      },
-    },
-    onUpdate: () => {
-      setContentTouched(true);
-    },
-  });
+  const handleEditorReady = useCallback((editor: Editor | null) => {
+    editorRef.current = editor;
+  }, []);
 
   const isDirty = title.trim() !== savedTitle || contentTouched;
   const statusLabel = saving
@@ -97,7 +88,7 @@ export function NoteEditorForm({ note }: NoteEditorFormProps) {
     let content: TiptapDocument;
 
     try {
-      content = readEditorDocument(editor);
+      content = readEditorDocument(editorRef.current);
     } catch {
       setSaveError('The editor content could not be read. Please try again.');
       return;
@@ -258,10 +249,13 @@ export function NoteEditorForm({ note }: NoteEditorFormProps) {
             </span>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20">
-            <EditorToolbar editor={editor} />
-            <EditorContent editor={editor} />
-          </div>
+          <RichTextEditor
+            content={note?.content ?? EMPTY_NOTE_DOCUMENT}
+            onEditorReady={handleEditorReady}
+            onUpdate={() => {
+              setContentTouched(true);
+            }}
+          />
           <p className="mt-1.5 text-xs leading-5 text-slate-500">
             Use the toolbar to format headings, lists, quotes, and code. Changes are saved
             in Tiptap JSON format.
@@ -313,8 +307,8 @@ export function NoteEditorForm({ note }: NoteEditorFormProps) {
 
       {deleteDialogOpen && note !== undefined && (
         <ConfirmDialog
-          title="Delete note?"
-          description={`This will permanently delete "${note.title}" and its content. This action cannot be undone.`}
+          title={`Delete “${note.title}”?`}
+          description="This permanently deletes the note."
           confirmLabel="Delete note"
           loadingLabel="Deleting…"
           loading={deleting}

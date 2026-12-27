@@ -111,7 +111,7 @@ describe('HomePage', () => {
     expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument();
   });
 
-  it('loads the live Tiptap demo with formatting controls and a placeholder', async () => {
+  it('loads the shared Tiptap demo without per-line placeholders', async () => {
     const user = userEvent.setup();
     mockAuth();
     const { container } = await renderLanding();
@@ -126,8 +126,9 @@ describe('HomePage', () => {
     expect(screen.getByText('Slightly slower writes')).toBeInTheDocument();
     expect(screen.getByText('Try the editor. This demo is not saved.')).toBeInTheDocument();
 
-    const placeholder = container.querySelector('.landing-editor__empty-paragraph');
-    expect(placeholder).toHaveAttribute('data-placeholder', 'Type here to try it');
+    expect(container.querySelector('.landing-editor__empty-paragraph')).toBeNull();
+    expect(container.querySelector('.editor-empty-paragraph')).toBeNull();
+    expect(screen.queryByText('Start writing…')).not.toBeInTheDocument();
 
     const toolbar = screen.getByRole('toolbar', { name: 'Formatting' });
     const boldButton = within(toolbar).getByRole('button', { name: 'Bold' });

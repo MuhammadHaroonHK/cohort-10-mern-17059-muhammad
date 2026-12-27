@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent } from 'react';
+import { Pencil, Tag, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import type { TagsLoadState } from '../hooks/use-tags';
@@ -16,12 +17,6 @@ interface TagManagerProps {
   onTagDeleted?: (tagId: string) => void;
   onTagRenamed?: (tag: TagDto) => void;
 }
-
-const inputClassName =
-  'block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20';
-
-const secondaryButtonClassName =
-  'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40 disabled:cursor-not-allowed disabled:opacity-60';
 
 export function TagManager({
   state,
@@ -144,32 +139,22 @@ export function TagManager({
   }
 
   return (
-    <section
-      aria-labelledby="tag-manager-heading"
-      className="mt-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
-    >
-      <h2 id="tag-manager-heading" className="text-base font-semibold text-slate-900">
-        Manage tags
-      </h2>
-      <p className="mt-1 text-sm leading-6 text-slate-600">
-        Tags are private to your account. Deleting a tag removes it from every note.
-      </p>
-
+    <section aria-label="Manage tags" className="tag-manager">
       {state.status === 'loading' && (
-        <p role="status" className="mt-4 text-sm font-medium text-slate-700">
+        <p role="status" className="tag-manager__status">
           Loading tags…
         </p>
       )}
 
       {state.status === 'error' && (
-        <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-4">
-          <p role="alert" className="text-sm leading-6 text-rose-800">
+        <div className="app-alert app-alert--error tag-manager__error">
+          <p role="alert" className="app-alert__text">
             {state.message}
           </p>
           <button
             type="button"
             onClick={onRetry}
-            className="mt-3 rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
+            className="app-btn app-btn--secondary tag-manager__retry"
           >
             Retry
           </button>
@@ -178,11 +163,14 @@ export function TagManager({
 
       {state.status === 'ready' && (
         <>
-          <form onSubmit={handleCreate} noValidate className="mt-5">
-            <label htmlFor={createInputId} className="block text-sm font-medium text-slate-800">
-              Create a tag
+          <form onSubmit={handleCreate} noValidate className="tag-manager__form">
+            <label htmlFor={createInputId} className="app-field-label">
+              New tag
             </label>
-            <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
+            <div className="app-input-wrap">
+              <span className="app-input-wrap__icon">
+                <Tag aria-hidden="true" />
+              </span>
               <input
                 id={createInputId}
                 type="text"
@@ -195,148 +183,148 @@ export function TagManager({
                 placeholder="e.g. Work"
                 aria-invalid={createError !== null ? true : undefined}
                 aria-describedby={createError !== null ? `${createInputId}-error` : undefined}
-                className={inputClassName}
+                className={`app-input app-input--with-icon${
+                  createError !== null ? ' app-input--invalid' : ''
+                }`}
               />
-              <button
-                type="submit"
-                disabled={creating}
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
-              >
-                {creating && (
-                  <span
-                    aria-hidden="true"
-                    className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
-                  />
-                )}
-                {creating ? 'Creating…' : 'Create tag'}
-              </button>
             </div>
             {createError !== null && (
-              <p id={`${createInputId}-error`} role="alert" className="mt-1.5 text-sm text-rose-600">
+              <p
+                id={`${createInputId}-error`}
+                role="alert"
+                className="app-field-error"
+              >
                 {createError}
               </p>
             )}
+            <button
+              type="submit"
+              disabled={creating}
+              className="app-btn app-btn--primary tag-manager__create-btn"
+            >
+              {creating && <span className="app-spinner" aria-hidden="true" />}
+              {creating ? 'Creating…' : 'Create tag'}
+            </button>
           </form>
 
-          <div className="mt-6">
-            <h3 className="text-sm font-semibold text-slate-800">
-              Your tags{' '}
-              <span className="font-normal text-slate-500">({state.tags.length})</span>
-            </h3>
+          {state.tags.length === 0 ? (
+            <p className="tag-manager__empty">
+              No tags yet. Create your first tag above.
+            </p>
+          ) : (
+            <ul aria-label="Your tags" className="tag-list">
+              {state.tags.map((tag) => {
+                const isEditing = editingTagId === tag.id;
+                const renameInputId = `rename-tag-${tag.id}`;
+                const renameErrorId = `${renameInputId}-error`;
 
-            {state.tags.length === 0 ? (
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                No tags yet. Create your first tag above.
-              </p>
-            ) : (
-              <ul className="mt-3 divide-y divide-slate-100">
-                {state.tags.map((tag) => {
-                  const isEditing = editingTagId === tag.id;
-                  const renameInputId = `rename-tag-${tag.id}`;
-                  const renameErrorId = `${renameInputId}-error`;
-
-                  return (
-                    <li key={tag.id} className="py-3">
-                      {isEditing ? (
-                        <form
-                          onSubmit={(event) => {
-                            void handleRename(event, tag);
-                          }}
-                          noValidate
-                          className="flex flex-col gap-2 sm:flex-row sm:items-start"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <label htmlFor={renameInputId} className="sr-only">
-                              New name for tag {tag.name}
-                            </label>
-                            <input
-                              id={renameInputId}
-                              type="text"
-                              value={editingName}
-                              onChange={(event) => {
-                                setEditingName(event.target.value);
-                                setRenameError(null);
-                              }}
-                              maxLength={60}
-                              aria-invalid={renameError !== null ? true : undefined}
-                              aria-describedby={
-                                renameError !== null ? renameErrorId : undefined
-                              }
-                              className={inputClassName}
-                            />
-                            {renameError !== null && (
-                              <p
-                                id={renameErrorId}
-                                role="alert"
-                                className="mt-1.5 text-sm text-rose-600"
-                              >
-                                {renameError}
-                              </p>
-                            )}
-                          </div>
-                          <div className="flex shrink-0 gap-2">
-                            <button
-                              type="submit"
-                              disabled={renaming}
-                              className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
+                return (
+                  <li key={tag.id} className="tag-row">
+                    {isEditing ? (
+                      <form
+                        onSubmit={(event) => {
+                          void handleRename(event, tag);
+                        }}
+                        noValidate
+                        className="tag-row__edit"
+                      >
+                        <div className="tag-row__edit-field">
+                          <label htmlFor={renameInputId} className="sr-only">
+                            New name for tag {tag.name}
+                          </label>
+                          <input
+                            id={renameInputId}
+                            type="text"
+                            value={editingName}
+                            onChange={(event) => {
+                              setEditingName(event.target.value);
+                              setRenameError(null);
+                            }}
+                            maxLength={60}
+                            aria-invalid={renameError !== null ? true : undefined}
+                            aria-describedby={
+                              renameError !== null ? renameErrorId : undefined
+                            }
+                            className={`app-input${
+                              renameError !== null ? ' app-input--invalid' : ''
+                            }`}
+                          />
+                          {renameError !== null && (
+                            <p
+                              id={renameErrorId}
+                              role="alert"
+                              className="app-field-error"
                             >
-                              {renaming ? 'Saving…' : 'Save'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={cancelRename}
-                              disabled={renaming}
-                              className={secondaryButtonClassName}
-                            >
-                              Cancel
-                            </button>
-                          </div>
-                        </form>
-                      ) : (
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <span className="break-all text-sm font-medium text-slate-900">
-                            {tag.name}
-                          </span>
-                          <div className="flex shrink-0 gap-1">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                startRename(tag);
-                              }}
-                              disabled={busy}
-                              aria-label={`Rename tag ${tag.name}`}
-                              className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-sky-700 transition hover:bg-sky-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              Rename
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setDeleteError(null);
-                                setPendingDelete(tag);
-                              }}
-                              disabled={busy}
-                              aria-label={`Delete tag ${tag.name}`}
-                              className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-rose-700 transition hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              Delete
-                            </button>
-                          </div>
+                              {renameError}
+                            </p>
+                          )}
                         </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
+                        <div className="tag-row__edit-actions">
+                          <button
+                            type="submit"
+                            disabled={renaming}
+                            className="app-btn app-btn--primary"
+                          >
+                            {renaming ? 'Saving…' : 'Save'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={cancelRename}
+                            disabled={renaming}
+                            className="app-btn app-btn--secondary"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <>
+                        <span className="tag-row__name">{tag.name}</span>
+                        <div className="tag-row__actions">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              startRename(tag);
+                            }}
+                            disabled={busy}
+                            aria-label={`Rename tag ${tag.name}`}
+                            title="Rename tag"
+                            className="app-icon-btn"
+                          >
+                            <Pencil aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeleteError(null);
+                              setPendingDelete(tag);
+                            }}
+                            disabled={busy}
+                            aria-label={`Delete tag ${tag.name}`}
+                            title="Delete tag"
+                            className="app-icon-btn app-icon-btn--danger"
+                          >
+                            <Trash2 aria-hidden="true" />
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <p className="tag-manager__helper">
+            Deleting a tag removes it from every note.
+          </p>
         </>
       )}
 
       {pendingDelete !== null && (
         <ConfirmDialog
-          title="Delete tag?"
-          description={`This will remove "${pendingDelete.name}" from every note that uses it. This action cannot be undone.`}
+          title={`Delete “${pendingDelete.name}”?`}
+          description="This removes the tag from every note that uses it."
           confirmLabel="Delete tag"
           loadingLabel="Deleting…"
           loading={deleting}

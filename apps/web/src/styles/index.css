@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './landing.css';
+@import './app.css';
 
 html,
 body,

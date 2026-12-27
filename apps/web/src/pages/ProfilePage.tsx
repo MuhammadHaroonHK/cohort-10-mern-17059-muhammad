@@ -1,10 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useId, useState, type FormEvent } from 'react';
+import { Mail, Unplug, User } from 'lucide-react';
 import { toast } from 'sonner';
-import { AppHeader } from '../components/AppHeader';
-import { FormAlert } from '../features/auth/components/FormAlert';
-import { FormField } from '../features/auth/components/FormField';
-import { SubmitButton } from '../features/auth/components/SubmitButton';
+import { AppShell } from '../components/AppShell';
 import { useAuth } from '../features/auth/context/AuthContext';
 import type { PublicUser } from '../features/auth/types';
 import { getAuthErrorMessage, getFieldErrors } from '../features/auth/utils/form-errors';
@@ -22,11 +19,17 @@ function formatDate(value: string): string {
     return value;
   }
 
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'long' }).format(date);
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
 }
 
 export function ProfilePage() {
   const { refreshProfile, updateProfile } = useAuth();
+  const nameId = useId();
+  const emailId = useId();
   const [loadState, setLoadState] = useState<ProfileLoadState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [name, setName] = useState('');
@@ -98,158 +101,127 @@ export function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <AppHeader />
+    <AppShell title="Your profile">
+      {loadState.status === 'loading' && (
+        <section
+          role="status"
+          aria-label="Loading profile"
+          className="profile-form"
+        >
+          <p className="profile-form__member">Loading profile…</p>
+          <div className="profile-skeleton" aria-hidden="true">
+            <div className="note-skeleton__bar note-skeleton__bar--long" />
+            <div className="note-skeleton__bar note-skeleton__bar--long" />
+            <div className="note-skeleton__bar note-skeleton__bar--short" />
+          </div>
+        </section>
+      )}
 
-      <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
-        <div className="mb-8">
-          <p className="text-sm font-semibold uppercase tracking-widest text-sky-700">
-            Account
-          </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">
-            {loadState.status === 'ready'
-              ? `Welcome, ${loadState.user.name}`
-              : 'Your profile'}
-          </h1>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            Review your account details and keep your display name up to date.
-          </p>
-        </div>
-
-        {loadState.status === 'loading' && (
-          <section
-            role="status"
-            aria-label="Loading profile"
-            className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+      {loadState.status === 'error' && (
+        <section className="note-state note-state--compact">
+          <div role="alert" className="note-state__content">
+            <Unplug aria-hidden="true" className="note-state__icon" />
+            <h2 className="note-state__title">Profile could not load</h2>
+            <p className="note-state__text">{loadState.message}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setAttempt((current) => current + 1);
+            }}
+            className="app-btn app-btn--primary note-state__action"
           >
-            <p className="text-sm font-medium text-slate-700">Loading profile…</p>
-            <div className="mt-5 space-y-4" aria-hidden="true">
-              <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
-              <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
-              <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
+            Try again
+          </button>
+        </section>
+      )}
+
+      {loadState.status === 'ready' && (
+        <form onSubmit={handleSubmit} noValidate className="profile-form">
+          {formError !== null && (
+            <div role="alert" className="app-alert app-alert--error">
+              {formError}
             </div>
-          </section>
-        )}
+          )}
 
-        {loadState.status === 'error' && (
-          <section className="rounded-2xl border border-rose-200 bg-white p-6 shadow-sm">
-            <div role="alert" className="text-sm leading-6 text-rose-800">
-              <h2 className="text-lg font-semibold text-slate-900">
-                Unable to load your profile
-              </h2>
-              <p className="mt-2">{loadState.message}</p>
+          <div>
+            <label htmlFor={nameId} className="app-field-label">
+              Name
+            </label>
+            <div className="app-input-wrap">
+              <span className="app-input-wrap__icon">
+                <User aria-hidden="true" />
+              </span>
+              <input
+                id={nameId}
+                name="name"
+                type="text"
+                autoComplete="name"
+                placeholder="Ada Lovelace"
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  setFormError(null);
+                  setFieldErrors((current) => {
+                    if (current.name === undefined) {
+                      return current;
+                    }
+
+                    const next = { ...current };
+                    delete next.name;
+                    return next;
+                  });
+                }}
+                aria-invalid={fieldErrors.name !== undefined ? true : undefined}
+                aria-describedby={
+                  fieldErrors.name !== undefined ? `${nameId}-error` : undefined
+                }
+                className={`app-input app-input--with-icon${
+                  fieldErrors.name !== undefined ? ' app-input--invalid' : ''
+                }`}
+              />
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setAttempt((current) => current + 1);
-              }}
-              className="mt-5 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
-            >
-              Try again
-            </button>
-          </section>
-        )}
-
-        {loadState.status === 'ready' && (
-          <>
-            <section
-              aria-labelledby="profile-details-heading"
-              className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
-            >
-              <h2
-                id="profile-details-heading"
-                className="text-lg font-semibold text-slate-900"
-              >
-                Profile details
-              </h2>
-
-              <dl className="mt-5 divide-y divide-slate-100">
-                <div className="grid gap-1 py-3 sm:grid-cols-3 sm:gap-4">
-                  <dt className="text-sm font-medium text-slate-500">Name</dt>
-                  <dd className="break-words text-sm text-slate-900 sm:col-span-2">
-                    {loadState.user.name}
-                  </dd>
-                </div>
-                <div className="grid gap-1 py-3 sm:grid-cols-3 sm:gap-4">
-                  <dt className="text-sm font-medium text-slate-500">Email</dt>
-                  <dd className="break-all text-sm text-slate-900 sm:col-span-2">
-                    {loadState.user.email}
-                  </dd>
-                </div>
-                <div className="grid gap-1 py-3 sm:grid-cols-3 sm:gap-4">
-                  <dt className="text-sm font-medium text-slate-500">Member since</dt>
-                  <dd className="text-sm text-slate-900 sm:col-span-2">
-                    {formatDate(loadState.user.createdAt)}
-                  </dd>
-                </div>
-              </dl>
-            </section>
-
-            <section
-              aria-labelledby="profile-edit-heading"
-              className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
-            >
-              <h2
-                id="profile-edit-heading"
-                className="text-lg font-semibold text-slate-900"
-              >
-                Edit profile
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                Update the display name shown across the app. Your email address cannot
-                be changed here.
+            {fieldErrors.name !== undefined && (
+              <p id={`${nameId}-error`} role="alert" className="app-field-error">
+                {fieldErrors.name}
               </p>
+            )}
+          </div>
 
-              <form onSubmit={handleSubmit} noValidate className="mt-5 max-w-xl space-y-5">
-                {formError !== null && <FormAlert>{formError}</FormAlert>}
+          <div>
+            <label htmlFor={emailId} className="app-field-label">
+              Email (cannot be changed)
+            </label>
+            <div className="app-input-wrap">
+              <span className="app-input-wrap__icon">
+                <Mail aria-hidden="true" />
+              </span>
+              <input
+                id={emailId}
+                name="email"
+                type="email"
+                value={loadState.user.email}
+                readOnly
+                disabled
+                className="app-input app-input--with-icon"
+              />
+            </div>
+          </div>
 
-                <FormField
-                  label="Name"
-                  name="name"
-                  type="text"
-                  autoComplete="name"
-                  placeholder="Ada Lovelace"
-                  hint="Up to 100 characters."
-                  value={name}
-                  onChange={(event) => {
-                    setName(event.target.value);
-                    setFormError(null);
-                    setFieldErrors((current) => {
-                      if (current.name === undefined) {
-                        return current;
-                      }
+          <p className="profile-form__member">
+            Member since {formatDate(loadState.user.createdAt)}
+          </p>
 
-                      const next = { ...current };
-                      delete next.name;
-                      return next;
-                    });
-                  }}
-                  error={fieldErrors.name}
-                />
-
-                <SubmitButton loading={saving} loadingLabel="Saving changes…">
-                  Save changes
-                </SubmitButton>
-              </form>
-            </section>
-
-            <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-lg font-semibold text-slate-900">Notes workspace</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                Your notes are private to your account. Open the dashboard to create,
-                edit, or remove notes.
-              </p>
-              <Link
-                to="/notes"
-                className="mt-4 inline-flex w-fit items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
-              >
-                Open notes
-              </Link>
-            </section>
-          </>
-        )}
-      </main>
-    </div>
+          <button
+            type="submit"
+            disabled={saving}
+            className="app-btn app-btn--primary profile-form__submit"
+          >
+            {saving && <span className="app-spinner" aria-hidden="true" />}
+            {saving ? 'Saving changes…' : 'Save changes'}
+          </button>
+        </form>
+      )}
+    </AppShell>
   );
 }

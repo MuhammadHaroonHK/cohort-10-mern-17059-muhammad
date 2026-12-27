@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -15,8 +16,8 @@ import { listTags } from '../features/tags/api/tags-api';
 import type { TagDto } from '../features/tags/types';
 import { NoteEditorPage } from './NoteEditorPage';
 
-jest.mock('../components/AppHeader', () => ({
-  AppHeader: () => <header>Notes App</header>,
+jest.mock('../components/AppShell', () => ({
+  AppShell: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 
 jest.mock('../features/notes/api/notes-api', () => ({
@@ -114,6 +115,17 @@ describe('NoteEditorPage', () => {
     listTagsMock.mockReset();
     listTagsMock.mockResolvedValue({ tags: [] });
     toastSuccessMock.mockReset();
+  });
+
+  it('shows the editor title and content borders without empty-line placeholders', async () => {
+    renderNewNote();
+
+    expect(screen.getByLabelText('Title')).toBeInTheDocument();
+    expect(screen.getByText('Content')).toBeInTheDocument();
+
+    const editor = await screen.findByRole('textbox', { name: 'Note content' });
+    expect(editor.querySelector('.editor-empty-paragraph')).toBeNull();
+    expect(screen.queryByText('Start writing…')).not.toBeInTheDocument();
   });
 
   it('validates the title before creating a note', async () => {
