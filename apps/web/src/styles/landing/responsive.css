@@ -1,0 +1,288 @@
+/* Responsive layout */
+
+@media (max-width: 1199px) {
+  .landing-hero__title,
+  .landing-hero__demo,
+  .landing-tags__copy,
+  .landing-faq__list,
+  .landing-search__copy .landing-section__body {
+    top: 0;
+  }
+
+  .landing-cta__title {
+    left: 0;
+  }
+
+  .landing-footer__inner {
+    top: 0;
+  }
+
+  .landing-split {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 44px;
+    align-items: start;
+  }
+
+  .landing-hero__grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 40px;
+    padding-top: 56px;
+    padding-bottom: 64px;
+  }
+
+  .landing-hero__title {
+    font-size: clamp(38px, 7.5vw, 61px);
+    line-height: 1.1;
+  }
+
+  .landing-hero__lead {
+    max-width: 480px;
+  }
+
+  .landing-hero__demo,
+  .landing-search__card,
+  .landing-tags__mock,
+  .landing-privacy__list,
+  .landing-faq__list {
+    width: 100%;
+    max-width: 738px;
+  }
+
+  .landing-search .landing-split,
+  .landing-tags .landing-split,
+  .landing-privacy .landing-split,
+  .landing-faq .landing-split {
+    padding-top: 64px;
+    padding-bottom: 64px;
+  }
+
+  .landing-tags__mock {
+    padding-bottom: 0;
+  }
+
+  .landing-section__title {
+    font-size: clamp(32px, 5vw, 41px);
+    line-height: 1.15;
+  }
+
+  .landing-section__body {
+    margin-top: 18px;
+  }
+
+  .landing-desktop-break {
+    display: none;
+  }
+
+  .landing-how .landing-container {
+    padding-top: 56px;
+    padding-bottom: 64px;
+  }
+
+  .landing-cta__inner {
+    padding-top: 60px;
+    padding-bottom: 64px;
+  }
+}
+
+@media (max-width: 767px) {
+  .landing-container {
+    width: calc(100% - 32px);
+  }
+
+  .landing-header__inner {
+    height: 72px;
+    gap: 8px;
+  }
+
+  .landing-brand {
+    gap: 9px;
+    font-size: 19px;
+    line-height: 26px;
+  }
+
+  .landing-brand__icon {
+    width: 21px;
+    height: 21px;
+  }
+
+  .landing-header__sign-in {
+    padding: 8px;
+    font-size: 15px;
+  }
+
+  .landing-header .landing-btn {
+    height: 42px;
+    padding: 0 13px;
+    font-size: 14px;
+  }
+
+  .landing-hero__grid {
+    padding-top: 40px;
+    padding-bottom: 48px;
+    row-gap: 32px;
+  }
+
+  .landing-hero__title {
+    font-size: clamp(34px, 10vw, 48px);
+  }
+
+  .landing-hero__lead {
+    margin-top: 20px;
+    font-size: 18px;
+    line-height: 28px;
+  }
+
+  .landing-hero__actions {
+    margin-top: 24px;
+  }
+
+  .landing-btn {
+    height: 46px;
+    font-size: 16px;
+    padding: 0 18px;
+  }
+
+  .landing-search .landing-split,
+  .landing-tags .landing-split,
+  .landing-privacy .landing-split,
+  .landing-faq .landing-split {
+    padding-top: 48px;
+    padding-bottom: 48px;
+    row-gap: 28px;
+  }
+
+  .landing-section__title {
+    font-size: 30px;
+  }
+
+  .landing-section__body {
+    font-size: 17px;
+    line-height: 27px;
+  }
+
+  .landing-search__card {
+    min-height: 0;
+    padding: 18px 16px 20px;
+  }
+
+  .landing-search__input {
+    height: 50px;
+    padding: 0 14px;
+    font-size: 16px;
+  }
+
+  .landing-search__result-title {
+    font-size: 20px;
+    line-height: 28px;
+  }
+
+  .landing-search__result-text,
+  .landing-search__count {
+    font-size: 16px;
+    line-height: 26px;
+  }
+
+  .landing-tags__mock {
+    padding-bottom: 0;
+  }
+
+  .landing-tags__tabs {
+    height: 44px;
+  }
+
+  .landing-tags__tab {
+    height: 44px;
+    padding: 0 14px;
+    font-size: 16px;
+  }
+
+  .landing-tags__content {
+    padding: 24px 8px 0;
+  }
+
+  .landing-tags__title {
+    font-size: 20px;
+    line-height: 28px;
+  }
+
+  .landing-tags__list {
+    font-size: 16px;
+    line-height: 27px;
+  }
+
+  .landing-how .landing-container {
+    padding-top: 48px;
+    padding-bottom: 52px;
+  }
+
+  .landing-how__steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    margin-top: 32px;
+  }
+
+  .landing-how__step-title {
+    font-size: 20px;
+    margin-top: 10px;
+  }
+
+  .landing-how__step-body {
+    font-size: 17px;
+    line-height: 25px;
+    margin-top: 5px;
+  }
+
+  .landing-privacy__item {
+    align-items: flex-start;
+    min-height: 0;
+    padding: 17px 0;
+    gap: 12px;
+    font-size: 16px;
+    line-height: 25px;
+  }
+
+  .landing-privacy__icon {
+    margin-top: 1px;
+  }
+
+  .landing-faq__trigger {
+    padding: 17px 0;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .landing-faq__answer {
+    padding-bottom: 18px;
+    font-size: 16px;
+    line-height: 25px;
+  }
+
+  .landing-cta__inner {
+    padding-top: 48px;
+    padding-bottom: 52px;
+  }
+
+  .landing-cta__title {
+    font-size: 30px;
+    line-height: 36px;
+  }
+
+  .landing-cta .landing-btn {
+    height: 50px;
+    margin-top: 26px;
+    padding-bottom: 0;
+  }
+
+  .landing-footer__inner {
+    height: 72px;
+    padding: 0 16px;
+  }
+
+  .landing-footer .landing-brand {
+    font-size: 19px;
+  }
+
+  .landing-footer__sign-in {
+    font-size: 15px;
+  }
+}

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import type { NoteDto } from '../types';
 import { createNotePreview } from '../utils/note-content';
 import { formatNoteListTimestamp, formatNoteTimestamp } from '../utils/note-format';
+import { NoteTagList } from './NoteTagList';
 
 export type NoteCardAction = 'pin' | 'archive';
 
@@ -90,15 +91,11 @@ export function NoteCard({
 
         <p className="note-row__preview">{highlightText(preview, searchTerm)}</p>
 
-        {note.tags.length > 0 && (
-          <ul aria-label={`Tags on ${note.title}`} className="note-row__tags">
-            {note.tags.map((tag) => (
-              <li key={tag.id} className="note-tag-chip">
-                {tag.name}
-              </li>
-            ))}
-          </ul>
-        )}
+        <NoteTagList
+          className="note-row__tags"
+          noteTitle={note.title}
+          tags={note.tags}
+        />
       </div>
 
       <div className="note-row__side">

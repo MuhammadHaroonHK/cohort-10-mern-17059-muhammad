@@ -1,24 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { FullPageLoader } from '../components/FullPageLoader';
 import { useAuth } from '../context/AuthContext';
-
-interface GuestRouteLocationState {
-  from?: unknown;
-}
-
-function getSafeRedirectPath(state: unknown): string {
-  if (typeof state !== 'object' || state === null) {
-    return '/notes';
-  }
-
-  const { from } = state as GuestRouteLocationState;
-
-  if (typeof from === 'string' && from.startsWith('/') && !from.startsWith('//')) {
-    return from;
-  }
-
-  return '/notes';
-}
+import { getRedirectPathFromState } from '../utils/redirect';
 
 export function GuestRoute() {
   const { status } = useAuth();
@@ -29,7 +12,7 @@ export function GuestRoute() {
   }
 
   if (status === 'authenticated') {
-    return <Navigate to={getSafeRedirectPath(location.state)} replace />;
+    return <Navigate to={getRedirectPathFromState(location.state) ?? '/notes'} replace />;
   }
 
   return <Outlet />;

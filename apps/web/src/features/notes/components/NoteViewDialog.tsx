@@ -1,18 +1,11 @@
-import { useEffect, useId, useRef } from 'react';
+import { useId, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Archive, Pin, X } from 'lucide-react';
+import { useDialogFocusTrap } from '../../../components/use-dialog-focus';
 import type { NoteDto } from '../types';
 import { formatNoteTimestamp } from '../utils/note-format';
+import { NoteTagList } from './NoteTagList';
 import { RichTextContent } from './RichTextContent';
-
-const focusableElementSelector = [
-  'button:not([disabled])',
-  '[href]',
-  'input:not([disabled])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
-].join(',');
 
 interface NoteViewDialogProps {
   note: NoteDto;
@@ -21,68 +14,11 @@ interface NoteViewDialogProps {
 
 export function NoteViewDialog({ note, onClose }: NoteViewDialogProps) {
   const titleId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const onCloseRef = useRef(onClose);
-
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-
-  useEffect(() => {
-    const previouslyFocused =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-
-    closeButtonRef.current?.focus();
-
-    function handleKeyDown(event: KeyboardEvent): void {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onCloseRef.current();
-        return;
-      }
-
-      if (event.key !== 'Tab') {
-        return;
-      }
-
-      const dialog = dialogRef.current;
-
-      if (dialog === null) {
-        return;
-      }
-
-      const focusable = Array.from(
-        dialog.querySelectorAll<HTMLElement>(focusableElementSelector),
-      );
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-
-      if (first === undefined || last === undefined) {
-        event.preventDefault();
-        return;
-      }
-
-      const activeElement = document.activeElement;
-
-      if (event.shiftKey) {
-        if (activeElement === first || !dialog.contains(activeElement)) {
-          event.preventDefault();
-          last.focus();
-        }
-      } else if (activeElement === last || !dialog.contains(activeElement)) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      previouslyFocused?.focus();
-    };
-  }, []);
+  const dialogRef = useDialogFocusTrap<HTMLDivElement>({
+    initialFocusRef: closeButtonRef,
+    onClose,
+  });
 
   return (
     <div
@@ -151,15 +87,11 @@ export function NoteViewDialog({ note, onClose }: NoteViewDialogProps) {
           </button>
         </header>
 
-        {note.tags.length > 0 && (
-          <ul aria-label={`Tags on ${note.title}`} className="note-view__tags">
-            {note.tags.map((tag) => (
-              <li key={tag.id} className="note-tag-chip">
-                {tag.name}
-              </li>
-            ))}
-          </ul>
-        )}
+        <NoteTagList
+          className="note-view__tags"
+          noteTitle={note.title}
+          tags={note.tags}
+        />
 
         <div className="note-view__body" tabIndex={0} aria-label="Note content">
           <RichTextContent document={note.content} className="note-view__content" />

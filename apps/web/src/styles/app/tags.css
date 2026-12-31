@@ -1,0 +1,102 @@
+/* Manage tags */
+
+.tag-manager__form,
+.tag-list {
+  max-width: 405px;
+}
+
+.tag-manager__create-btn {
+  margin-top: 16px;
+}
+
+.tag-list {
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--app-line);
+}
+
+.tag-row__name {
+  min-width: 0;
+  color: var(--app-navy);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.tag-row__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.tag-row__actions .app-icon-btn {
+  width: 34px;
+  height: 44px;
+  color: var(--app-navy);
+}
+
+.tag-row__actions .app-icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.tag-row__edit {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 0;
+}
+
+.tag-row__edit-field {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.tag-row__edit-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.tag-manager__helper {
+  max-width: 405px;
+  margin: 12px 0 0;
+  color: var(--app-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.tag-manager__empty {
+  margin: 16px 0 0;
+  color: var(--app-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.tag-manager__status {
+  margin: 16px 0 0;
+  color: var(--app-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.tag-manager__error {
+  max-width: 405px;
+  margin-top: 16px;
+}
+
+.tag-manager__retry {
+  margin-top: 8px;
+}

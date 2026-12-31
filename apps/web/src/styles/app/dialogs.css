@@ -1,0 +1,86 @@
+/* Dialogs */
+
+.app-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+  background-color: rgba(24, 27, 52, 0.52);
+}
+
+.app-dialog {
+  width: 100%;
+  max-width: 392px;
+  border: 1px solid var(--app-line);
+  border-radius: 16px;
+  background-color: #ffffff;
+  padding: 24px 24px 22px;
+  box-shadow: 0 18px 48px rgba(24, 27, 52, 0.22);
+}
+
+.app-dialog__title {
+  margin: 0;
+  color: var(--app-navy);
+  font-family: 'Bricolage Grotesque', 'Instrument Sans', sans-serif;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.01em;
+}
+
+.app-dialog__description {
+  margin: 10px 0 0;
+  color: var(--app-muted);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.app-dialog__error {
+  margin-top: 12px;
+}
+
+.app-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+/* Profile */
+
+.profile-form {
+  display: flex;
+  flex-direction: column;
+  max-width: 405px;
+  gap: 14px;
+}
+
+.profile-form__member {
+  margin: 2px 0 2px;
+  color: var(--app-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.profile-form__submit {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.profile-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.profile-skeleton .note-skeleton__bar--long {
+  margin-top: 0;
+  height: 38px;
+  border-radius: 8px;
+}
+

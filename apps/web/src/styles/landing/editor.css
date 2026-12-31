@@ -1,0 +1,20 @@
+/* Hero editor demo */
+
+.landing-editor__card {
+  overflow: hidden;
+  border: 1px solid var(--landing-border);
+  border-radius: 12px;
+  background-color: #ffffff;
+}
+
+.landing-editor__card--fallback {
+  min-height: 371px;
+}
+
+.landing-editor__caption {
+  margin-top: 12px;
+  color: var(--landing-muted);
+  font-size: 15px;
+  line-height: 20px;
+}
+

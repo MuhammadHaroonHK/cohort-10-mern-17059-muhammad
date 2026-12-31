@@ -8,6 +8,7 @@ import { PasswordField } from '../features/auth/components/PasswordField';
 import { SubmitButton } from '../features/auth/components/SubmitButton';
 import { useAuth } from '../features/auth/context/AuthContext';
 import { getAuthErrorMessage, getFieldErrors } from '../features/auth/utils/form-errors';
+import { getSafeRedirectPath } from '../features/auth/utils/redirect';
 import {
   validateEmail,
   validateLoginForm,
@@ -34,12 +35,10 @@ function readLoginLocationState(state: unknown): LoginLocationState {
     result.email = record.email;
   }
 
-  if (
-    typeof record.from === 'string' &&
-    record.from.startsWith('/') &&
-    !record.from.startsWith('//')
-  ) {
-    result.from = record.from;
+  const from = getSafeRedirectPath(record.from);
+
+  if (from !== undefined) {
+    result.from = from;
   }
 
   if (typeof record.notice === 'string') {

@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { ChevronDown, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useDialogFocusTrap } from '../../../components/use-dialog-focus';
 import type { TagDto } from '../../tags/types';
 import type { ArchiveFilter, PinnedFilter } from '../utils/note-filters';
 
@@ -19,13 +20,81 @@ interface NoteFiltersProps {
   tagsLoading?: boolean;
 }
 
-const focusableSelector = [
-  'button:not([disabled])',
-  '[href]',
-  'input:not([disabled])',
-  'select:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
-].join(',');
+interface FilterOption {
+  label: string;
+  value: string;
+}
+
+const archiveOptions: readonly FilterOption[] = [
+  { label: 'Active notes', value: 'active' },
+  { label: 'Archived notes', value: 'archived' },
+  { label: 'All notes', value: 'all' },
+];
+
+const pinnedOptions: readonly FilterOption[] = [
+  { label: 'Any pinned state', value: 'any' },
+  { label: 'Pinned only', value: 'pinned' },
+  { label: 'Unpinned only', value: 'unpinned' },
+];
+
+function getTagOptions(tags: TagDto[]): FilterOption[] {
+  return [
+    { label: 'All tags', value: '' },
+    ...tags.map((tag) => ({ label: tag.name, value: tag.id })),
+  ];
+}
+
+interface FilterSelectProps<TValue extends string> {
+  disabled?: boolean;
+  id: string;
+  label: string;
+  labelClassName: string;
+  onChange: (value: TValue) => void;
+  options: readonly FilterOption[];
+  value: TValue;
+  wrapperClassName?: string;
+}
+
+function FilterSelect<TValue extends string>({
+  disabled = false,
+  id,
+  label,
+  labelClassName,
+  onChange,
+  options,
+  value,
+  wrapperClassName,
+}: FilterSelectProps<TValue>) {
+  return (
+    <div>
+      <label htmlFor={id} className={labelClassName}>
+        {label}
+      </label>
+      <div
+        className={`app-select-wrap${
+          wrapperClassName !== undefined ? ` ${wrapperClassName}` : ''
+        }`}
+      >
+        <select
+          id={id}
+          value={value}
+          onChange={(event) => {
+            onChange(event.target.value as TValue);
+          }}
+          disabled={disabled}
+          className="app-select"
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown aria-hidden="true" className="app-select-wrap__chevron" />
+      </div>
+    </div>
+  );
+}
 
 interface FilterSheetProps {
   archive: ArchiveFilter;
@@ -53,76 +122,15 @@ function FilterSheet({
   const showId = useId();
   const pinnedId = useId();
   const tagSelectId = useId();
-  const sheetRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const onCloseRef = useRef(onClose);
-
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-
-  useEffect(() => {
-    const previouslyFocused =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-
-    closeButtonRef.current?.focus();
-
-    function handleKeyDown(event: KeyboardEvent): void {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onCloseRef.current();
-        return;
-      }
-
-      if (event.key !== 'Tab') {
-        return;
-      }
-
-      const sheet = sheetRef.current;
-
-      if (sheet === null) {
-        return;
-      }
-
-      const focusable = Array.from(
-        sheet.querySelectorAll<HTMLElement>(focusableSelector),
-      );
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-
-      if (first === undefined || last === undefined) {
-        event.preventDefault();
-        return;
-      }
-
-      const activeElement = document.activeElement;
-
-      if (event.shiftKey) {
-        if (activeElement === first || !sheet.contains(activeElement)) {
-          event.preventDefault();
-          last.focus();
-        }
-      } else if (activeElement === last || !sheet.contains(activeElement)) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      previouslyFocused?.focus();
-    };
-  }, []);
+  const sheetRef = useDialogFocusTrap<HTMLDivElement>({
+    initialFocusRef: closeButtonRef,
+    onClose,
+  });
 
   return (
     <div className="filter-sheet-layer">
-      <div
-        className="app-overlay"
-        aria-hidden="true"
-        onMouseDown={onClose}
-      />
+      <div className="app-overlay" aria-hidden="true" onMouseDown={onClose} />
       <div
         ref={sheetRef}
         role="dialog"
@@ -152,72 +160,33 @@ function FilterSheet({
             onClose();
           }}
         >
-          <div>
-            <label htmlFor={showId} className="app-field-label">
-              Show
-            </label>
-            <div className="app-select-wrap">
-              <select
-                id={showId}
-                value={archive}
-                onChange={(event) => {
-                  onArchiveChange(event.target.value as ArchiveFilter);
-                }}
-                className="app-select"
-              >
-                <option value="active">Active notes</option>
-                <option value="archived">Archived notes</option>
-                <option value="all">All notes</option>
-              </select>
-              <ChevronDown aria-hidden="true" className="app-select-wrap__chevron" />
-            </div>
-          </div>
+          <FilterSelect<ArchiveFilter>
+            id={showId}
+            label="Show"
+            labelClassName="app-field-label"
+            value={archive}
+            onChange={onArchiveChange}
+            options={archiveOptions}
+          />
 
-          <div>
-            <label htmlFor={pinnedId} className="app-field-label">
-              Pinned
-            </label>
-            <div className="app-select-wrap">
-              <select
-                id={pinnedId}
-                value={pinned}
-                onChange={(event) => {
-                  onPinnedChange(event.target.value as PinnedFilter);
-                }}
-                className="app-select"
-              >
-                <option value="any">Any pinned state</option>
-                <option value="pinned">Pinned only</option>
-                <option value="unpinned">Unpinned only</option>
-              </select>
-              <ChevronDown aria-hidden="true" className="app-select-wrap__chevron" />
-            </div>
-          </div>
+          <FilterSelect<PinnedFilter>
+            id={pinnedId}
+            label="Pinned"
+            labelClassName="app-field-label"
+            value={pinned}
+            onChange={onPinnedChange}
+            options={pinnedOptions}
+          />
 
-          <div>
-            <label htmlFor={tagSelectId} className="app-field-label">
-              Tag
-            </label>
-            <div className="app-select-wrap">
-              <select
-                id={tagSelectId}
-                value={tagId}
-                onChange={(event) => {
-                  onTagChange(event.target.value);
-                }}
-                disabled={tagsLoading}
-                className="app-select"
-              >
-                <option value="">All tags</option>
-                {tags.map((tag) => (
-                  <option key={tag.id} value={tag.id}>
-                    {tag.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown aria-hidden="true" className="app-select-wrap__chevron" />
-            </div>
-          </div>
+          <FilterSelect<string>
+            id={tagSelectId}
+            label="Tag"
+            labelClassName="app-field-label"
+            value={tagId}
+            onChange={onTagChange}
+            options={getTagOptions(tags)}
+            disabled={tagsLoading}
+          />
 
           <div className="filter-sheet__actions">
             <button type="submit" className="app-btn app-btn--primary">
@@ -269,51 +238,26 @@ export function NoteFilters({
       </div>
 
       <div className="note-filters__desktop-row">
-        <div>
-          <label htmlFor={pinnedId} className="sr-only">
-            Pinned
-          </label>
-          <div className="app-select-wrap note-filter-select note-filter-select--pinned">
-            <select
-              id={pinnedId}
-              value={pinned}
-              onChange={(event) => {
-                onPinnedChange(event.target.value as PinnedFilter);
-              }}
-              className="app-select"
-            >
-              <option value="any">Any pinned state</option>
-              <option value="pinned">Pinned only</option>
-              <option value="unpinned">Unpinned only</option>
-            </select>
-            <ChevronDown aria-hidden="true" className="app-select-wrap__chevron" />
-          </div>
-        </div>
+        <FilterSelect<PinnedFilter>
+          id={pinnedId}
+          label="Pinned"
+          labelClassName="sr-only"
+          wrapperClassName="note-filter-select note-filter-select--pinned"
+          value={pinned}
+          onChange={onPinnedChange}
+          options={pinnedOptions}
+        />
 
-        <div>
-          <label htmlFor={tagSelectId} className="sr-only">
-            Tag
-          </label>
-          <div className="app-select-wrap note-filter-select">
-            <select
-              id={tagSelectId}
-              value={tagId}
-              onChange={(event) => {
-                onTagChange(event.target.value);
-              }}
-              disabled={tagsLoading}
-              className="app-select"
-            >
-              <option value="">All tags</option>
-              {tags.map((tag) => (
-                <option key={tag.id} value={tag.id}>
-                  {tag.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown aria-hidden="true" className="app-select-wrap__chevron" />
-          </div>
-        </div>
+        <FilterSelect<string>
+          id={tagSelectId}
+          label="Tag"
+          labelClassName="sr-only"
+          wrapperClassName="note-filter-select"
+          value={tagId}
+          onChange={onTagChange}
+          options={getTagOptions(tags)}
+          disabled={tagsLoading}
+        />
 
         <button
           type="button"

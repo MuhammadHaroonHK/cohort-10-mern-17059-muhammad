@@ -8,6 +8,7 @@ import { PasswordField } from '../features/auth/components/PasswordField';
 import { SubmitButton } from '../features/auth/components/SubmitButton';
 import { useAuth } from '../features/auth/context/AuthContext';
 import { getAuthErrorMessage, getFieldErrors } from '../features/auth/utils/form-errors';
+import { getRedirectPathFromState } from '../features/auth/utils/redirect';
 import {
   validateConfirmPassword,
   validateEmail,
@@ -18,25 +19,11 @@ import {
   type RegisterField,
 } from '../features/auth/validation';
 
-function readRedirectPath(state: unknown): string | undefined {
-  if (typeof state !== 'object' || state === null) {
-    return undefined;
-  }
-
-  const { from } = state as Record<string, unknown>;
-
-  if (typeof from === 'string' && from.startsWith('/') && !from.startsWith('//')) {
-    return from;
-  }
-
-  return undefined;
-}
-
 export function RegisterPage() {
   const { register } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const redirectPath = readRedirectPath(location.state);
+  const redirectPath = getRedirectPathFromState(location.state);
   const [values, setValues] = useState({
     name: '',
     email: '',

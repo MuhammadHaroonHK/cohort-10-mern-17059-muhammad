@@ -10,10 +10,6 @@ import {
 import type { PublicUser } from '../features/auth/types';
 import { ProfilePage } from './ProfilePage';
 
-jest.mock('../components/AppHeader', () => ({
-  AppHeader: () => <header>Notes App</header>,
-}));
-
 jest.mock('../features/auth/context/AuthContext', () => ({
   useAuth: jest.fn(),
 }));
