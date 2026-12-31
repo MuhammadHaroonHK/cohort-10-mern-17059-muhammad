@@ -1,7 +1,7 @@
 import type { Request, RequestHandler } from 'express';
 import type { AuthContext } from '../types/auth.js';
 import { AppError } from '../utils/app-error.js';
-import { unauthenticatedError } from '../utils/auth-errors.js';
+import { unauthenticatedError } from '../utils/http-errors.js';
 import { verifyAccessToken } from '../utils/tokens.js';
 
 const bearerTokenPattern = /^Bearer ([^\s]+)$/i;

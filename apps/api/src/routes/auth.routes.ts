@@ -9,6 +9,7 @@ import {
   createUpdateCurrentUserController,
 } from '../controllers/auth.controller.js';
 import { authenticate } from '../middleware/authenticate.js';
+import { noStore } from '../middleware/no-store.js';
 import { createRateLimiter } from '../middleware/rate-limit.js';
 import { requireTrustedOrigin } from '../middleware/require-trusted-origin.js';
 import { authService, type AuthService } from '../services/auth.service.js';
@@ -29,10 +30,7 @@ export function createAuthRouter(options: AuthRouterOptions = {}): Router {
   const refreshRateLimiter =
     options.refreshRateLimiter ?? createRateLimiter(refreshRateLimit);
 
-  router.use((_request, response, next) => {
-    response.setHeader('Cache-Control', 'no-store');
-    next();
-  });
+  router.use(noStore);
 
   router.post('/register', registerRateLimiter, createRegisterController(service));
   router.post('/login', loginRateLimiter, createLoginController(service));

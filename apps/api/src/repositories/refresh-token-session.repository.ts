@@ -1,5 +1,5 @@
 import { prisma } from '../config/database.js';
-import type { PrismaClient } from '../generated/prisma/client.js';
+import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 
 export interface CreateRefreshTokenSessionInput {
   userId: string;
@@ -25,6 +25,32 @@ export interface RefreshTokenSessionRepository {
   revokeFamilyByTokenHash(tokenHash: string): Promise<void>;
 }
 
+const refreshSessionStateSelect = {
+  id: true,
+  userId: true,
+  familyId: true,
+  expiresAt: true,
+  revokedAt: true,
+} satisfies Prisma.RefreshTokenSessionSelect;
+
+async function lockRefreshTokenFamily(
+  transaction: Prisma.TransactionClient,
+  familyId: string,
+): Promise<void> {
+  await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${familyId}))`;
+}
+
+async function revokeActiveFamilyTokens(
+  transaction: Prisma.TransactionClient,
+  familyId: string,
+  revokedAt: Date,
+): Promise<void> {
+  await transaction.refreshTokenSession.updateMany({
+    where: { familyId, revokedAt: null },
+    data: { revokedAt },
+  });
+}
+
 export function createRefreshTokenSessionRepository(
   client: PrismaClient = prisma,
 ): RefreshTokenSessionRepository {
@@ -42,13 +68,7 @@ export function createRefreshTokenSessionRepository(
       return client.$transaction(async (transaction) => {
         const presented = await transaction.refreshTokenSession.findUnique({
           where: { tokenHash: input.tokenHash },
-          select: {
-            id: true,
-            userId: true,
-            familyId: true,
-            expiresAt: true,
-            revokedAt: true,
-          },
+          select: { id: true, familyId: true },
         });
 
         if (presented === null) {
@@ -58,17 +78,11 @@ export function createRefreshTokenSessionRepository(
         // Serialize every rotation and revocation within this token family.
         // Without this lock, two concurrent refreshes of the same token could
         // both rotate it, or a reuse revocation could race a replacement insert.
-        await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${presented.familyId}))`;
+        await lockRefreshTokenFamily(transaction, presented.familyId);
 
         const current = await transaction.refreshTokenSession.findUnique({
           where: { id: presented.id },
-          select: {
-            id: true,
-            userId: true,
-            familyId: true,
-            expiresAt: true,
-            revokedAt: true,
-          },
+          select: refreshSessionStateSelect,
         });
 
         if (current === null) {
@@ -79,10 +93,7 @@ export function createRefreshTokenSessionRepository(
           // A rotated or revoked token was presented again. Revoke every active
           // token in the family so neither the legitimate holder nor an attacker
           // can continue refreshing with a sibling token.
-          await transaction.refreshTokenSession.updateMany({
-            where: { familyId: current.familyId, revokedAt: null },
-            data: { revokedAt: now },
-          });
+          await revokeActiveFamilyTokens(transaction, current.familyId, now);
 
           return { status: 'reused' };
         }
@@ -101,10 +112,7 @@ export function createRefreshTokenSessionRepository(
         });
 
         if (revoked.count !== 1) {
-          await transaction.refreshTokenSession.updateMany({
-            where: { familyId: current.familyId, revokedAt: null },
-            data: { revokedAt: now },
-          });
+          await revokeActiveFamilyTokens(transaction, current.familyId, now);
 
           return { status: 'reused' };
         }
@@ -138,12 +146,8 @@ export function createRefreshTokenSessionRepository(
           return;
         }
 
-        await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${presented.familyId}))`;
-
-        await transaction.refreshTokenSession.updateMany({
-          where: { familyId: presented.familyId, revokedAt: null },
-          data: { revokedAt: new Date() },
-        });
+        await lockRefreshTokenFamily(transaction, presented.familyId);
+        await revokeActiveFamilyTokens(transaction, presented.familyId, new Date());
       });
     },
   };

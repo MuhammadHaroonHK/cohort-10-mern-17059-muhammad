@@ -5,7 +5,8 @@ import type { TiptapDocument } from '../types/note.js';
 import { dedupeTagNames } from '../utils/tag-name.js';
 import { tagNameSchema } from './tag.validator.js';
 import { parseBody } from './parse-body.js';
-import { noteTitleSchema, parseNoteContent } from './note.validator.js';
+import { parseNoteContent } from './note-content.validator.js';
+import { noteTitleSchema } from './note.validator.js';
 
 const importNoteSchema = z
   .object({

@@ -8,10 +8,11 @@ import {
 import type {
   ImportSummary,
   NoteDto,
+  NoteExportNoteDto,
   NotesExportResponse,
 } from '../types/api.js';
 import type { TiptapDocument } from '../types/note.js';
-import { AppError } from '../utils/app-error.js';
+import { notFoundError } from '../utils/http-errors.js';
 import type { ImportNotesInput } from '../validators/import.validator.js';
 import type {
   CreateNoteInput,
@@ -32,8 +33,12 @@ export interface NoteService {
   importNotes(userId: string, input: ImportNotesInput): Promise<ImportSummary>;
 }
 
-function noteNotFoundError(): AppError {
-  return new AppError(404, 'NOT_FOUND', 'The requested resource was not found.');
+function requireNote(note: NoteRecord | null): NoteRecord {
+  if (note === null) {
+    throw notFoundError();
+  }
+
+  return note;
 }
 
 function toNoteDto(note: NoteRecord): NoteDto {
@@ -46,6 +51,18 @@ function toNoteDto(note: NoteRecord): NoteDto {
     createdAt: note.createdAt.toISOString(),
     updatedAt: note.updatedAt.toISOString(),
     tags: note.tags.map((tag) => ({ id: tag.id, name: tag.name })),
+  };
+}
+
+function toExportNoteDto(note: NoteRecord): NoteExportNoteDto {
+  return {
+    title: note.title,
+    content: note.content as unknown as TiptapDocument,
+    isPinned: note.isPinned,
+    isArchived: note.isArchived,
+    createdAt: note.createdAt.toISOString(),
+    updatedAt: note.updatedAt.toISOString(),
+    tags: note.tags.map((tag) => tag.name),
   };
 }
 
@@ -64,21 +81,13 @@ export function createNoteService(notes: NoteRepository = noteRepository): NoteS
     },
 
     async get(userId, noteId) {
-      const note = await notes.findByIdForUser(userId, noteId);
-
-      if (note === null) {
-        throw noteNotFoundError();
-      }
+      const note = requireNote(await notes.findByIdForUser(userId, noteId));
 
       return toNoteDto(note);
     },
 
     async update(userId, noteId, input) {
-      const note = await notes.updateForUser(userId, noteId, input);
-
-      if (note === null) {
-        throw noteNotFoundError();
-      }
+      const note = requireNote(await notes.updateForUser(userId, noteId, input));
 
       return toNoteDto(note);
     },
@@ -87,22 +96,20 @@ export function createNoteService(notes: NoteRepository = noteRepository): NoteS
       const deleted = await notes.deleteForUser(userId, noteId);
 
       if (!deleted) {
-        throw noteNotFoundError();
+        throw notFoundError();
       }
     },
 
     async setTags(userId, noteId, input) {
       try {
-        const note = await notes.setTagsForUser(userId, noteId, input.tagIds);
-
-        if (note === null) {
-          throw noteNotFoundError();
-        }
+        const note = requireNote(
+          await notes.setTagsForUser(userId, noteId, input.tagIds),
+        );
 
         return toNoteDto(note);
       } catch (error) {
         if (error instanceof TagOwnershipError) {
-          throw noteNotFoundError();
+          throw notFoundError();
         }
 
         throw error;
@@ -113,7 +120,7 @@ export function createNoteService(notes: NoteRepository = noteRepository): NoteS
       const removed = await notes.removeTagForUser(userId, noteId, tagId);
 
       if (!removed) {
-        throw noteNotFoundError();
+        throw notFoundError();
       }
     },
 
@@ -124,15 +131,7 @@ export function createNoteService(notes: NoteRepository = noteRepository): NoteS
         format: notesExport.format,
         version: notesExport.version,
         exportedAt: new Date().toISOString(),
-        notes: records.map((note) => ({
-          title: note.title,
-          content: note.content as unknown as TiptapDocument,
-          isPinned: note.isPinned,
-          isArchived: note.isArchived,
-          createdAt: note.createdAt.toISOString(),
-          updatedAt: note.updatedAt.toISOString(),
-          tags: note.tags.map((tag) => tag.name),
-        })),
+        notes: records.map(toExportNoteDto),
       };
     },
 

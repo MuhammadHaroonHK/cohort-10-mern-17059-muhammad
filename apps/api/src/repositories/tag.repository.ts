@@ -1,5 +1,9 @@
 import { prisma } from '../config/database.js';
 import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
+import {
+  isRecordNotFoundError,
+  isUniqueConstraintError,
+} from '../utils/prisma-errors.js';
 
 export interface TagRecord {
   id: string;
@@ -43,24 +47,6 @@ const tagSelect = {
   normalizedName: true,
   createdAt: true,
 } satisfies Prisma.TagSelect;
-
-function isUniqueConstraintError(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    error.code === 'P2002'
-  );
-}
-
-function isRecordNotFoundError(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    error.code === 'P2025'
-  );
-}
 
 export function createTagRepository(client: PrismaClient = prisma): TagRepository {
   return {

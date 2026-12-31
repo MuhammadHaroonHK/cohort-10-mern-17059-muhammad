@@ -12,7 +12,7 @@ import {
 } from '../repositories/user.repository.js';
 import type { PublicUser, UserSummary } from '../types/api.js';
 import { AppError } from '../utils/app-error.js';
-import { unauthenticatedError } from '../utils/auth-errors.js';
+import { unauthenticatedError } from '../utils/http-errors.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
 import { createAccessToken, generateRefreshToken, hashRefreshToken } from '../utils/tokens.js';
 import type {
@@ -60,11 +60,35 @@ function invalidCredentialsError(): AppError {
   return new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
 }
 
-function toPublicUser(user: UserProfile): PublicUser {
+function createRefreshTokenValue(): {
+  token: string;
+  tokenHash: string;
+  expiresAt: Date;
+} {
+  const token = generateRefreshToken();
+
+  return {
+    token,
+    tokenHash: hashRefreshToken(token),
+    expiresAt: getRefreshTokenExpiresAt(),
+  };
+}
+
+function hasRefreshToken(refreshToken: string | undefined): refreshToken is string {
+  return refreshToken !== undefined && refreshToken.length > 0;
+}
+
+function toUserSummary(user: Pick<UserProfile, 'id' | 'name' | 'email'>): UserSummary {
   return {
     id: user.id,
     name: user.name,
     email: user.email,
+  };
+}
+
+function toPublicUser(user: UserProfile): PublicUser {
+  return {
+    ...toUserSummary(user),
     createdAt: user.createdAt.toISOString(),
   };
 }
@@ -112,40 +136,34 @@ export function createAuthService(
         throw invalidCredentialsError();
       }
 
-      const refreshToken = generateRefreshToken();
-      const refreshTokenExpiresAt = getRefreshTokenExpiresAt();
+      const refreshSession = createRefreshTokenValue();
       const accessToken = await createAccessToken(user.id);
 
       await sessions.create({
         userId: user.id,
         familyId: randomUUID(),
-        tokenHash: hashRefreshToken(refreshToken),
-        expiresAt: refreshTokenExpiresAt,
+        tokenHash: refreshSession.tokenHash,
+        expiresAt: refreshSession.expiresAt,
       });
 
       return {
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-        },
+        user: toUserSummary(user),
         accessToken,
-        refreshToken,
-        refreshTokenExpiresAt,
+        refreshToken: refreshSession.token,
+        refreshTokenExpiresAt: refreshSession.expiresAt,
       };
     },
 
     async refresh(refreshToken) {
-      if (refreshToken === undefined || refreshToken.length === 0) {
+      if (!hasRefreshToken(refreshToken)) {
         throw unauthenticatedError();
       }
 
-      const replacementToken = generateRefreshToken();
-      const replacementExpiresAt = getRefreshTokenExpiresAt();
+      const replacement = createRefreshTokenValue();
       const outcome = await sessions.rotate({
         tokenHash: hashRefreshToken(refreshToken),
-        replacementTokenHash: hashRefreshToken(replacementToken),
-        replacementExpiresAt,
+        replacementTokenHash: replacement.tokenHash,
+        replacementExpiresAt: replacement.expiresAt,
       });
 
       if (outcome.status !== 'rotated') {
@@ -156,13 +174,13 @@ export function createAuthService(
 
       return {
         accessToken,
-        refreshToken: replacementToken,
-        refreshTokenExpiresAt: replacementExpiresAt,
+        refreshToken: replacement.token,
+        refreshTokenExpiresAt: replacement.expiresAt,
       };
     },
 
     async logout(refreshToken) {
-      if (refreshToken === undefined || refreshToken.length === 0) {
+      if (!hasRefreshToken(refreshToken)) {
         return;
       }
 

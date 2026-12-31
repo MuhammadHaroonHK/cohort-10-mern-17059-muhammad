@@ -35,14 +35,20 @@ export function getRefreshTokenExpiresAt(now = Date.now()): Date {
   return new Date(now + env.REFRESH_TOKEN_TTL_DAYS * millisecondsPerDay);
 }
 
-export function getRefreshCookieOptions(
-  nodeEnv: Env['NODE_ENV'] = env.NODE_ENV,
-): CookieOptions {
+function getBaseRefreshCookieOptions(nodeEnv: Env['NODE_ENV']): CookieOptions {
   return {
     httpOnly: true,
     secure: nodeEnv === 'production',
     sameSite: refreshCookie.sameSite,
     path: refreshCookie.path,
+  };
+}
+
+export function getRefreshCookieOptions(
+  nodeEnv: Env['NODE_ENV'] = env.NODE_ENV,
+): CookieOptions {
+  return {
+    ...getBaseRefreshCookieOptions(nodeEnv),
     maxAge: env.REFRESH_TOKEN_TTL_DAYS * millisecondsPerDay,
   };
 }
@@ -50,10 +56,5 @@ export function getRefreshCookieOptions(
 export function getRefreshCookieClearOptions(
   nodeEnv: Env['NODE_ENV'] = env.NODE_ENV,
 ): CookieOptions {
-  return {
-    httpOnly: true,
-    secure: nodeEnv === 'production',
-    sameSite: refreshCookie.sameSite,
-    path: refreshCookie.path,
-  };
+  return getBaseRefreshCookieOptions(nodeEnv);
 }

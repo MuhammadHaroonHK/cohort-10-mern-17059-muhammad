@@ -11,6 +11,7 @@ import {
   createUpdateNoteController,
 } from '../controllers/note.controller.js';
 import { authenticate } from '../middleware/authenticate.js';
+import { noStore } from '../middleware/no-store.js';
 import { noteService, type NoteService } from '../services/note.service.js';
 
 export interface NoteRouterOptions {
@@ -23,10 +24,7 @@ export function createNoteRouter(options: NoteRouterOptions = {}): Router {
 
   router.use(authenticate);
 
-  router.use((_request, response, next) => {
-    response.setHeader('Cache-Control', 'no-store');
-    next();
-  });
+  router.use(noStore);
 
   router.get('/export', createExportNotesController(service));
   router.post('/import', createImportNotesController(service));

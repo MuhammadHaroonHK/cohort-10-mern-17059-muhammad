@@ -1,4 +1,4 @@
-import type { Request, RequestHandler } from 'express';
+import type { Request, RequestHandler, Response } from 'express';
 import {
   getRefreshCookieClearOptions,
   getRefreshCookieOptions,
@@ -23,6 +23,14 @@ function getRefreshToken(request: Request): string | undefined {
   return readCookie(request.headers.cookie, refreshCookie.name);
 }
 
+function setRefreshCookie(response: Response, refreshToken: string): void {
+  response.cookie(refreshCookie.name, refreshToken, getRefreshCookieOptions());
+}
+
+function clearRefreshCookie(response: Response): void {
+  response.clearCookie(refreshCookie.name, getRefreshCookieClearOptions());
+}
+
 export function createRegisterController(service: AuthService): RequestHandler {
   return async (request, response) => {
     const input = parseRegisterInput(request.body as unknown);
@@ -38,8 +46,7 @@ export function createLoginController(service: AuthService): RequestHandler {
     const input = parseLoginInput(request.body as unknown);
     const result = await service.login(input);
 
-    response.setHeader('Cache-Control', 'no-store');
-    response.cookie(refreshCookie.name, result.refreshToken, getRefreshCookieOptions());
+    setRefreshCookie(response, result.refreshToken);
 
     const body: LoginResponse = {
       user: result.user,
@@ -54,8 +61,7 @@ export function createRefreshController(service: AuthService): RequestHandler {
   return async (request, response) => {
     const result = await service.refresh(getRefreshToken(request));
 
-    response.setHeader('Cache-Control', 'no-store');
-    response.cookie(refreshCookie.name, result.refreshToken, getRefreshCookieOptions());
+    setRefreshCookie(response, result.refreshToken);
 
     const body: RefreshResponse = { accessToken: result.accessToken };
 
@@ -70,8 +76,7 @@ export function createLogoutController(service: AuthService): RequestHandler {
     } finally {
       // Clear the browser cookie even if database revocation fails. The error
       // still propagates so the client knows the server-side session may remain.
-      response.setHeader('Cache-Control', 'no-store');
-      response.clearCookie(refreshCookie.name, getRefreshCookieClearOptions());
+      clearRefreshCookie(response);
     }
 
     response.status(204).end();
@@ -84,7 +89,6 @@ export function createCurrentUserController(service: AuthService): RequestHandle
     const user = await service.getCurrentUser(userId);
     const body: CurrentUserResponse = { user };
 
-    response.setHeader('Cache-Control', 'no-store');
     response.status(200).json(body);
   };
 }
@@ -96,7 +100,6 @@ export function createUpdateCurrentUserController(service: AuthService): Request
     const user = await service.updateCurrentUser(userId, input);
     const body: CurrentUserResponse = { user };
 
-    response.setHeader('Cache-Control', 'no-store');
     response.status(200).json(body);
   };
 }

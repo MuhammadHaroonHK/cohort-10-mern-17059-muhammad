@@ -1,6 +1,7 @@
 import { prisma } from '../config/database.js';
 import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
 import type { TiptapDocument } from '../types/note.js';
+import { isRecordNotFoundError } from '../utils/prisma-errors.js';
 import { normalizeTagName } from '../utils/tag-name.js';
 
 export interface NoteTagRecord {
@@ -125,15 +126,6 @@ function toNoteRecord(row: NoteRow): NoteRecord {
   };
 }
 
-function isRecordNotFoundError(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    error.code === 'P2025'
-  );
-}
-
 // Content has already passed the rich-text validator, so it only contains JSON
 // values. Prisma's input type cannot express that through an interface type.
 function toJsonInput(content: TiptapDocument): Prisma.InputJsonValue {
@@ -142,6 +134,90 @@ function toJsonInput(content: TiptapDocument): Prisma.InputJsonValue {
 
 function escapeLikePattern(value: string): string {
   return value.replace(/[\\%_]/g, '\\$&');
+}
+
+async function findOwnedNoteId(
+  transaction: Prisma.TransactionClient,
+  userId: string,
+  noteId: string,
+): Promise<string | null> {
+  const note = await transaction.note.findFirst({
+    where: { id: noteId, userId },
+    select: { id: true },
+  });
+
+  return note === null ? null : note.id;
+}
+
+interface ResolvedImportTags {
+  tagIdsByName: Map<string, string>;
+  tagsCreated: number;
+  tagsReused: number;
+}
+
+async function resolveImportTags(
+  transaction: Prisma.TransactionClient,
+  userId: string,
+  notes: ImportNoteInput[],
+): Promise<ResolvedImportTags> {
+  const displayNames = new Map<string, string>();
+
+  for (const note of notes) {
+    for (const name of note.tags) {
+      const normalizedName = normalizeTagName(name);
+
+      if (!displayNames.has(normalizedName)) {
+        displayNames.set(normalizedName, name);
+      }
+    }
+  }
+
+  const normalizedNames = [...displayNames.keys()];
+  const tagIdsByName = new Map<string, string>();
+  let tagsCreated = 0;
+
+  if (normalizedNames.length > 0) {
+    const existingTags = await transaction.tag.findMany({
+      where: { userId, normalizedName: { in: normalizedNames } },
+      select: { id: true, normalizedName: true },
+    });
+
+    for (const tag of existingTags) {
+      tagIdsByName.set(tag.normalizedName, tag.id);
+    }
+
+    const missingNames = normalizedNames.filter(
+      (normalizedName) => !tagIdsByName.has(normalizedName),
+    );
+
+    if (missingNames.length > 0) {
+      const { count } = await transaction.tag.createMany({
+        data: missingNames.map((normalizedName) => ({
+          userId,
+          name: displayNames.get(normalizedName) ?? normalizedName,
+          normalizedName,
+        })),
+        skipDuplicates: true,
+      });
+
+      tagsCreated = count;
+
+      const createdTags = await transaction.tag.findMany({
+        where: { userId, normalizedName: { in: missingNames } },
+        select: { id: true, normalizedName: true },
+      });
+
+      for (const tag of createdTags) {
+        tagIdsByName.set(tag.normalizedName, tag.id);
+      }
+    }
+  }
+
+  return {
+    tagIdsByName,
+    tagsCreated,
+    tagsReused: normalizedNames.length - tagsCreated,
+  };
 }
 
 async function listWithSearch(
@@ -313,12 +389,7 @@ export function createNoteRepository(client: PrismaClient = prisma): NoteReposit
 
     async setTagsForUser(userId, noteId, tagIds) {
       return client.$transaction(async (tx) => {
-        const note = await tx.note.findFirst({
-          where: { id: noteId, userId },
-          select: { id: true },
-        });
-
-        if (note === null) {
+        if ((await findOwnedNoteId(tx, userId, noteId)) === null) {
           return null;
         }
 
@@ -353,12 +424,7 @@ export function createNoteRepository(client: PrismaClient = prisma): NoteReposit
 
     async removeTagForUser(userId, noteId, tagId) {
       return client.$transaction(async (tx) => {
-        const note = await tx.note.findFirst({
-          where: { id: noteId, userId },
-          select: { id: true },
-        });
-
-        if (note === null) {
+        if ((await findOwnedNoteId(tx, userId, noteId)) === null) {
           return false;
         }
 
@@ -379,58 +445,11 @@ export function createNoteRepository(client: PrismaClient = prisma): NoteReposit
     async importNotes(userId, input) {
       return client.$transaction(
         async (tx) => {
-          const displayNames = new Map<string, string>();
-
-          for (const note of input.notes) {
-            for (const name of note.tags) {
-              const normalizedName = normalizeTagName(name);
-
-              if (!displayNames.has(normalizedName)) {
-                displayNames.set(normalizedName, name);
-              }
-            }
-          }
-
-          const normalizedNames = [...displayNames.keys()];
-          const tagIdsByName = new Map<string, string>();
-          let tagsCreated = 0;
-
-          if (normalizedNames.length > 0) {
-            const existingTags = await tx.tag.findMany({
-              where: { userId, normalizedName: { in: normalizedNames } },
-              select: { id: true, normalizedName: true },
-            });
-
-            for (const tag of existingTags) {
-              tagIdsByName.set(tag.normalizedName, tag.id);
-            }
-
-            const missingNames = normalizedNames.filter(
-              (normalizedName) => !tagIdsByName.has(normalizedName),
-            );
-
-            if (missingNames.length > 0) {
-              const { count } = await tx.tag.createMany({
-                data: missingNames.map((normalizedName) => ({
-                  userId,
-                  name: displayNames.get(normalizedName) ?? normalizedName,
-                  normalizedName,
-                })),
-                skipDuplicates: true,
-              });
-
-              tagsCreated = count;
-
-              const createdTags = await tx.tag.findMany({
-                where: { userId, normalizedName: { in: missingNames } },
-                select: { id: true, normalizedName: true },
-              });
-
-              for (const tag of createdTags) {
-                tagIdsByName.set(tag.normalizedName, tag.id);
-              }
-            }
-          }
+          const { tagIdsByName, tagsCreated, tagsReused } = await resolveImportTags(
+            tx,
+            userId,
+            input.notes,
+          );
 
           let notesImported = 0;
           const noteTags: Array<{ noteId: string; tagId: string }> = [];
@@ -470,11 +489,7 @@ export function createNoteRepository(client: PrismaClient = prisma): NoteReposit
             });
           }
 
-          return {
-            notesImported,
-            tagsCreated,
-            tagsReused: normalizedNames.length - tagsCreated,
-          };
+          return { notesImported, tagsCreated, tagsReused };
         },
         { maxWait: 5_000, timeout: 30_000 },
       );

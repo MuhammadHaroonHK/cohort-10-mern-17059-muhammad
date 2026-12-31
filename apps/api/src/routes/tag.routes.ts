@@ -6,6 +6,7 @@ import {
   createRenameTagController,
 } from '../controllers/tag.controller.js';
 import { authenticate } from '../middleware/authenticate.js';
+import { noStore } from '../middleware/no-store.js';
 import { tagService, type TagService } from '../services/tag.service.js';
 
 export interface TagRouterOptions {
@@ -18,10 +19,7 @@ export function createTagRouter(options: TagRouterOptions = {}): Router {
 
   router.use(authenticate);
 
-  router.use((_request, response, next) => {
-    response.setHeader('Cache-Control', 'no-store');
-    next();
-  });
+  router.use(noStore);
 
   router.post('/', createCreateTagController(service));
   router.get('/', createListTagsController(service));

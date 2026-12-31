@@ -6,6 +6,7 @@ import {
 } from '../repositories/tag.repository.js';
 import type { TagDto } from '../types/api.js';
 import { AppError } from '../utils/app-error.js';
+import { notFoundError } from '../utils/http-errors.js';
 import { normalizeTagName } from '../utils/tag-name.js';
 import type { TagInput } from '../validators/tag.validator.js';
 
@@ -14,10 +15,6 @@ export interface TagService {
   list(userId: string): Promise<TagDto[]>;
   rename(userId: string, tagId: string, input: TagInput): Promise<TagDto>;
   remove(userId: string, tagId: string): Promise<void>;
-}
-
-function tagNotFoundError(): AppError {
-  return new AppError(404, 'NOT_FOUND', 'The requested resource was not found.');
 }
 
 function duplicateTagNameError(): AppError {
@@ -32,23 +29,33 @@ function toTagDto(tag: TagRecord): TagDto {
   };
 }
 
+function toTagWriteInput(input: TagInput): { name: string; normalizedName: string } {
+  return {
+    name: input.name,
+    normalizedName: normalizeTagName(input.name),
+  };
+}
+
+async function handleTagNameConflict<T>(operation: () => Promise<T>): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    if (error instanceof DuplicateTagNameError) {
+      throw duplicateTagNameError();
+    }
+
+    throw error;
+  }
+}
+
 export function createTagService(tags: TagRepository = tagRepository): TagService {
   return {
     async create(userId, input) {
-      try {
-        const tag = await tags.create(userId, {
-          name: input.name,
-          normalizedName: normalizeTagName(input.name),
-        });
+      const tag = await handleTagNameConflict(() =>
+        tags.create(userId, toTagWriteInput(input)),
+      );
 
-        return toTagDto(tag);
-      } catch (error) {
-        if (error instanceof DuplicateTagNameError) {
-          throw duplicateTagNameError();
-        }
-
-        throw error;
-      }
+      return toTagDto(tag);
     },
 
     async list(userId) {
@@ -58,31 +65,22 @@ export function createTagService(tags: TagRepository = tagRepository): TagServic
     },
 
     async rename(userId, tagId, input) {
-      try {
-        const tag = await tags.renameForUser(userId, tagId, {
-          name: input.name,
-          normalizedName: normalizeTagName(input.name),
-        });
+      const tag = await handleTagNameConflict(() =>
+        tags.renameForUser(userId, tagId, toTagWriteInput(input)),
+      );
 
-        if (tag === null) {
-          throw tagNotFoundError();
-        }
-
-        return toTagDto(tag);
-      } catch (error) {
-        if (error instanceof DuplicateTagNameError) {
-          throw duplicateTagNameError();
-        }
-
-        throw error;
+      if (tag === null) {
+        throw notFoundError();
       }
+
+      return toTagDto(tag);
     },
 
     async remove(userId, tagId) {
       const deleted = await tags.deleteForUser(userId, tagId);
 
       if (!deleted) {
-        throw tagNotFoundError();
+        throw notFoundError();
       }
     },
   };

@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { tagRules } from '../config/tags.js';
-import { AppError } from '../utils/app-error.js';
-import { parseBody } from './parse-body.js';
+import { parseBody, parseUuidId } from './parse-body.js';
 
 const controlCharacterPattern = /[\u0000-\u001f\u007f]/;
 
@@ -20,8 +19,6 @@ const tagBodySchema = z
   })
   .strict();
 
-const tagIdSchema = z.uuid({ error: 'Enter a valid tag ID.' });
-
 export interface TagInput {
   name: string;
 }
@@ -35,13 +32,5 @@ export function parseRenameTagInput(input: unknown): TagInput {
 }
 
 export function parseTagId(input: unknown): string {
-  const result = tagIdSchema.safeParse(input);
-
-  if (!result.success) {
-    throw new AppError(400, 'VALIDATION_ERROR', 'Please check the submitted information.', [
-      { field: 'id', message: 'Enter a valid tag ID.' },
-    ]);
-  }
-
-  return result.data;
+  return parseUuidId(input, 'tag');
 }

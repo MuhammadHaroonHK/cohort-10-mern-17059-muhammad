@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express';
 import { env } from '../config/env.js';
-import { forbiddenOriginError } from '../utils/auth-errors.js';
+import { forbiddenOriginError } from '../utils/http-errors.js';
 
 const allowedMethods = 'GET,POST,PUT,PATCH,DELETE,OPTIONS';
 const allowedHeaders = 'Authorization,Content-Type';
